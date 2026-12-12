@@ -1,118 +1,91 @@
 plugins {
     id "com.android.library"
-    id "kotlin-android"
-	//id "com.diffplug.spotless"
+    // `kotlin-android` removed for AGP 9 (built-in Kotlin, or KGP applied by Flutter
+    // while android.builtInKotlin=false).
 }
 
-
-
-
-
-
-group "io.beldex.belnet_lib"
-version "1.0-SNAPSHOT"
-
-// buildscript {
-// 	ext.kotlin_version = "1.7.10"
-// 	repositories {
-// 		google()
-// 		jcenter()
-// 		maven {
-// 			url "https://plugins.gradle.org/m2/"
-// 		}
-// 	}
-
-// 	dependencies {
-// 		classpath 'com.android.tools.build:gradle:7.4.2'
-// 		classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
-// 		classpath "com.diffplug.spotless:spotless-plugin-gradle:5.14.0"
-// 	}
-// }
+group = "io.beldex.belnet_lib"
+version = "1.0-SNAPSHOT"
 
 rootProject.allprojects {
-	repositories {
-		google()
-	    mavenCentral()
-	}
+    repositories {
+        google()
+        mavenCentral()
+    }
 }
 
-// spotless {
-// 	java {
-// 		target "$projectDir/src/main/java/**/*.java"
-// 		importOrder() // standard import order
-// 		removeUnusedImports()
-// 		googleJavaFormat()
-// 		prettier()
-// 	}
-// 	groovyGradle {
-// 		importOrder()
-// 		target '*.gradle' // default target of groovyGradle
-// 		greclipse()
-// 	}
-
-// 	kotlin {
-// 		target "$projectDir/src/main/kotlin/**/*.kt"
-// 		ktfmt()    // has its own section below
-// 	}
-// }
-
 android {
-	compileSdkVersion 35
-    namespace 'io.beldex.belnet_lib'
-	ndkVersion '28.1.13356709'
-	sourceSets {
-		main.java.srcDirs += "src/main/java"
-		main.java.srcDirs += "src/main/kotlin"
-		main.jniLibs.srcDirs += "src/main/jniLibs"
-	}
-	defaultConfig {
-		minSdkVersion 23
-	}
-	lintOptions {
-		disable "InvalidPackage"
-	}
-	compileOptions {
-		sourceCompatibility JavaVersion.VERSION_17
-		targetCompatibility JavaVersion.VERSION_17
-	}
+    namespace = "io.beldex.belnet_lib"
+    compileSdk = 36
+    ndkVersion = "28.2.13676358"
 
-	 kotlinOptions {
-        jvmTarget = "17"
+    sourceSets {
+        main {
+            java.srcDirs += "src/main/java"
+            java.srcDirs += "src/main/kotlin"
+            jniLibs.srcDirs += "src/main/jniLibs"
+        }
+    }
+
+    defaultConfig {
+        minSdk = 23
+    }
+
+    lint {
+        disable.add("InvalidPackage")
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
 
 dependencies {
-	//implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk7:$kotlin_version"
-
-	// On-device text extraction from PDF attachments (Apache-2.0).
-	implementation 'com.tom-roush:pdfbox-android:2.0.27.0'
+    // On-device text extraction from PDF attachments (Apache-2.0).
+    implementation "com.tom-roush:pdfbox-android:2.0.27.0"
 }
 
-task cleanNativeLibs(type: Delete) {
-	delete "$projectDir/../external/belnet/build-android"
+// ---- Native belnet libraries -------------------------------------------------
+// Lazily registered tasks (the old `task foo(type: X)` form is deprecated in Gradle 9).
+
+def belnetDir = file("$projectDir/../external/belnet")
+
+def cleanNativeLibs = tasks.register("cleanNativeLibs", Delete) {
+    delete new File(belnetDir, "build-android")
 }
 
-task compileNativeLibs(type: Exec) {
-	def f = new File("$projectDir/../external/belnet/contrib/android.sh")
-	if ( f.exists() ) {
-		workingDir "$projectDir/../external/belnet"
-		environment "NDK", project.android.ndkDirectory
-		executable "./contrib/android.sh"
-	} else {
-		executable "true"
-	}
+def compileNativeLibs = tasks.register("compileNativeLibs", Exec) {
+    def script = new File(belnetDir, "contrib/android.sh")
+    if (script.exists()) {
+        workingDir belnetDir
+        executable "./contrib/android.sh"
+        // sdkComponents works with both the legacy and the new AGP DSL.
+        def ndkDir = androidComponents.sdkComponents.ndkDirectory
+        doFirst {
+            environment "NDK", ndkDir.get().asFile.absolutePath
+        }
+    } else {
+        executable "true"
+    }
 }
 
-task ensureNativeLibs(type: Copy) {
-	from("$projectDir/../external/belnet/build-android") {
-		include 'out/*/*.so'
-		eachFile { fcd ->
-			fcd.relativePath = new RelativePath(true, fcd.relativePath.segments.drop(1))
-		}
-	}
-	into "$projectDir/src/main/jniLibs/"
+def ensureNativeLibs = tasks.register("ensureNativeLibs", Copy) {
+    dependsOn compileNativeLibs
+    from(new File(belnetDir, "build-android")) {
+        include "out/*/*.so"
+        eachFile { fcd ->
+            fcd.relativePath = new RelativePath(true, fcd.relativePath.segments.drop(1))
+        }
+    }
+    into "$projectDir/src/main/jniLibs/"
 }
 
-ensureNativeLibs.dependsOn compileNativeLibs
-preBuild.dependsOn ensureNativeLibs
-clean.dependsOn cleanNativeLibs
+tasks.named("preBuild") { dependsOn ensureNativeLibs }
+tasks.named("clean") { dependsOn cleanNativeLibs }

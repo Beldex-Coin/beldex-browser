@@ -1,25 +1,9 @@
 plugins {
     id "com.android.application"
-    id "kotlin-android"
+    // `kotlin-android` is no longer applied here (AGP 9). Kotlin is compiled either by
+    // AGP's built-in Kotlin or, while android.builtInKotlin=false, by KGP applied by Flutter.
+    // The Flutter Gradle Plugin must be applied after the Android Gradle plugin.
     id "dev.flutter.flutter-gradle-plugin"
-}
-
-def localProperties = new Properties()
-def localPropertiesFile = rootProject.file('local.properties')
-if (localPropertiesFile.exists()) {
-    localPropertiesFile.withReader('UTF-8') { reader ->
-        localProperties.load(reader)
-    }
-}
-
-def flutterVersionCode = localProperties.getProperty('flutter.versionCode')
-if (flutterVersionCode == null) {
-    flutterVersionCode = '1'
-}
-
-def flutterVersionName = localProperties.getProperty('flutter.versionName')
-if (flutterVersionName == null) {
-    flutterVersionName = '1.0'
 }
 
 // def keystoreProperties = new Properties()
@@ -29,30 +13,21 @@ if (flutterVersionName == null) {
 // }
 
 android {
-    compileSdkVersion 36
-    namespace 'io.beldex.beldex_browser'
-    sourceSets {
-        main.java.srcDirs += 'src/main/kotlin'
-    }
+    namespace = "io.beldex.beldex_browser"
+    compileSdk = 36
+    ndkVersion = flutter.ndkVersion   // 28.2.13676358 on Flutter 3.50 / AGP 9.3
 
-    lintOptions {
-        disable 'Instantiatable', 'InvalidPackage'
+    lint {
+        disable.addAll(["Instantiatable", "InvalidPackage"])
     }
 
     defaultConfig {
-        applicationId "io.beldex.beldex_browser"
-        minSdkVersion 24
-        targetSdkVersion 36
-        versionCode flutterVersionCode.toInteger()
-        versionName flutterVersionName
-
-        // externalNativeBuild {
-        //     cmake {
-        //         cppFlags "-std=c++17"
-        //         arguments '-DANDROID_STL=c++_shared', '-DBUILD_TESTING=OFF'
-        //         version "3.18.1"//"3.10.2"
-        //     }
-        // }
+        applicationId = "io.beldex.beldex_browser"
+        minSdk = 24
+        targetSdk = 36
+        // Taken from `version:` in pubspec.yaml
+        versionCode = flutter.versionCode
+        versionName = flutter.versionName
     }
 
     signingConfigs {
@@ -60,99 +35,44 @@ android {
         //      keyAlias keystoreProperties['keyAlias']
         //      keyPassword keystoreProperties['keyPassword']
         //      storeFile file("key.jks")
-        //      //storeFile file(keystoreProperties['storeFile'])
         //      storePassword keystoreProperties['storePassword']
         // }
     }
 
     buildTypes {
         release {
-            signingConfig signingConfigs.debug
+            signingConfig = signingConfigs.debug
 
-            minifyEnabled false
-            shrinkResources false
+            // R8: shrink, optimize and obfuscate (fixes Play's "DEX code optimization" warning).
+            // Mapping file is bundled into the AAB automatically for Play crash deobfuscation.
+            minifyEnabled = true
+            shrinkResources = true
 
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
     }
+
     compileOptions {
-        targetCompatibility JavaVersion.VERSION_17
-        sourceCompatibility JavaVersion.VERSION_17
-
-        coreLibraryDesugaringEnabled true
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+        // Required by flutter_local_notifications
+        coreLibraryDesugaringEnabled = true
     }
+}
 
-    kotlinOptions {
-        jvmTarget = "17"
+// Replaces the old android { kotlinOptions { jvmTarget = "17" } } block (removed with AGP 9 / KGP 2.2+).
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
-
-		
-
-    ndkVersion '28.1.13356709'	//Installed//'21.3.6528147'
-    //buildToolsVersion '35.0.0'
 }
 
 flutter {
-    source '../..'
+    source = "../.."
 }
 
 dependencies {
-    //Required for flutter_local_notification for now
-    coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:2.1.4"
-    //  implementation project(':belnet_lib') // Include belnet_lib module
-    // implementation "org.jetbrains.kotlin:kotlin-stdlib:2.0.20" // Updated to support Java 17
-    // implementation "com.airbnb.android:lottie:6.4.0"
-    // implementation "androidx.constraintlayout:constraintlayout:2.1.4"
+    coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:2.1.5"
+    // WindowCompat.enableEdgeToEdge(window) (added in androidx.core 1.17.0)
+    implementation "androidx.core:core-ktx:1.17.0"
 }
-
-
-
-// android/app/build.gradle
-
-// android/app/build.gradle
-
-
-
-// plugins {
-//     id "com.android.application"
-//     id "org.jetbrains.kotlin.android"
-// }
-
-// android {
-//     namespace "io.beldex.beldex_browser"
-//     compileSdk 34
-
-//     defaultConfig {
-//         applicationId "io.beldex.beldex_browser"
-//         minSdk 21
-//         targetSdk 34
-//         versionCode 1
-//         versionName "1.0"
-//     }
-
-//     buildTypes {
-//         release {
-//             shrinkResources true
-//             minifyEnabled true
-//             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-//             signingConfig signingConfigs.debug
-//         }
-//     }
-
-//     compileOptions {
-//         sourceCompatibility JavaVersion.VERSION_17
-//         targetCompatibility JavaVersion.VERSION_17
-//     }
-
-//     kotlinOptions {
-//         jvmTarget = "17"
-//     }
-// }
-
-// flutter {
-//     source '../..'
-// }
-
-// dependencies {
-//     implementation "org.jetbrains.kotlin:kotlin-stdlib:1.9.22"
-// }

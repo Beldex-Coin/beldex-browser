@@ -5,14 +5,46 @@ allprojects {
     }
 }
 
-rootProject.buildDir = '../build'
+def newBuildDir = rootProject.layout.buildDirectory.dir("../../build").get()
+rootProject.layout.buildDirectory.value(newBuildDir)
+
 subprojects {
-    project.buildDir = "${rootProject.buildDir}/${project.name}"
+    project.layout.buildDirectory.value(newBuildDir.dir(project.name))
 }
+
+// Compatibility fixes for third-party Flutter plugins under AGP 9.
+// Must be registered before the evaluationDependsOn(":app") block below.
+subprojects { sp ->
+    sp.pluginManager.withPlugin("com.android.library") {
+
+        // 1) Old plugins (e.g. flutter_keyboard_visibility: compileSdk 31) fail
+        //    checkAarMetadata because current AndroidX needs compileSdk >= 34.
+        //    finalizeDsl runs just before AGP locks the DSL, so it can still be changed.
+        sp.extensions.getByName("androidComponents").finalizeDsl { ext ->
+            def sdk = ext.compileSdk
+            if (sdk != null && sdk < 34) {
+                ext.compileSdk = 36
+            }
+        }
+
+        // 2) While android.builtInKotlin=false: some plugins (e.g. file_picker 11.x) skip
+        //    `kotlin-android` on AGP 9 expecting built-in Kotlin, but Flutter's detector sees
+        //    their conditional apply line and doesn't add KGP either
+        //    -> "cannot find symbol FilePickerPlugin". Apply KGP to them here.
+        if (sp.file("src/main/kotlin").exists() && !sp.pluginManager.hasPlugin("org.jetbrains.kotlin.android")) {
+            sp.pluginManager.apply("org.jetbrains.kotlin.android")
+            sp.afterEvaluate {
+                def target = sp.android.compileOptions.targetCompatibility.toString()
+                sp.kotlin.compilerOptions.jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.fromTarget(target)
+            }
+        }
+    }
+}
+
 subprojects {
-    project.evaluationDependsOn(':app')
+    project.evaluationDependsOn(":app")
 }
 
 tasks.register("clean", Delete) {
-    delete rootProject.buildDir
+    delete rootProject.layout.buildDirectory
 }

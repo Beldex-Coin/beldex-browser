@@ -57,7 +57,7 @@ dependencies:
 # For material you.
   dynamic_color: ^1.7.0
   upgrader: ^11.4.0
-  flutter_inappwebview: 6.0.0  # ^6.0.0-beta.30
+  flutter_inappwebview: ^6.1.5  # ^6.0.0-beta.30
   flutter_downloader: ^1.12.0 #1.11.5
   path_provider: ^2.1.3
   permission_handler: ^12.0.1
@@ -69,6 +69,8 @@ dependencies:
   shared_preferences: ^2.5.3
   package_info_plus: ^8.3.0
 #  flutter_icons: ^1.1.0
+  # Kept ONLY for its bundled MaterialCommunityIcons font; do not import its Dart
+  # library (doesn't compile on Flutter 3.50). Use lib/src/utils/community_icons.dart.
   flutter_font_icons: ^2.2.7
   flutter_svg: ^2.2.0
   mime: ^2.0.0
@@ -126,7 +128,8 @@ dependencies:
 
   flutter_widget_from_html: 
 
-  html: ^0.15.6
+  # flutter_html 3.0.0 calls html's top-level matches(), removed in html 0.15.7
+  html: ">=0.15.6 <0.15.7"
   flutter_html: ^3.0.0
 
   #readability: ^0.2.2
@@ -136,20 +139,20 @@ dependencies:
   #translator: ^1.0.4+1
 
   # voice search
-  speech_to_text: 7.3.0
+  speech_to_text: ^7.3.0
 
   #qr reader
-  mobile_scanner: 7.0.1
+  mobile_scanner: ^7.0.1
 
-  image_picker: 1.1.0
+  image_picker: ^1.1.0
 
-  file_picker: 11.0.3
+  file_picker: ^11.0.3
 
   #audio_session: ^0.2.2
 
   #phone_state: #^3.0.0
 
-  flutter_local_notifications: 19.3.1
+  flutter_local_notifications: ^19.3.1
   #geolocator: 10.0.1
   cryptography: any
 
@@ -160,8 +163,8 @@ dependencies:
   intl: #^0.20.2
 
 
-  pdfx: 2.9.2
-  open_filex: 4.7.0
+  pdfx: ^2.9.2
+  open_filex: ^4.7.0
 
 dev_dependencies:
   flutter_test:
@@ -235,3 +238,10 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/custom-fonts/#from-packages
+
+# flutter_inappwebview_android 1.1.3 (latest stable on pub.dev) uses
+# getDefaultProguardFile('proguard-android.txt'), which AGP 9 rejects.
+# Patched copy lives in third_party/ — see third_party/flutter_inappwebview_android/PATCHED.md
+dependency_overrides:
+  flutter_inappwebview_android:
+    path: third_party/flutter_inappwebview_android
