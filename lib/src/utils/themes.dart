@@ -63,7 +63,7 @@ class Themes {
       color: Colors.grey,//Palette.lightGrey
     ),
     cardColor: Palette.cardBackgroundColor,
-    cardTheme: CardTheme(
+    cardTheme: CardThemeData(
       color: Palette.cardColor,
       shadowColor: Palette.cardButtonColor,
     ),
@@ -131,7 +131,7 @@ class Themes {
       color: PaletteDark.darkThemeGreyWithOpacity
     ),
     cardColor: PaletteDark.cardBackgroundColor,
-    cardTheme: CardTheme(
+    cardTheme: CardThemeData(
       color: PaletteDark.cardColor,
       shadowColor: PaletteDark.cardButtonColor,
     ),
